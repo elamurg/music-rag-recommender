@@ -1,0 +1,9 @@
+#!/bin/sh
+# Blocks every push unless ALLOW_PUSH=1 is set for that one command.
+# This is the backstop behind Claude Code's deny rules: it stops pushes
+# from anything, however the command is spelled.
+# To push yourself:  ALLOW_PUSH=1 git push
+if [ "$ALLOW_PUSH" != "1" ]; then
+  echo "Push blocked by .githooks/pre-push. To push yourself: ALLOW_PUSH=1 git push" >&2
+  exit 1
+fi
