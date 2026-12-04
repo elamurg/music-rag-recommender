@@ -12,7 +12,7 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
   Done when: `pip install --dry-run -r requirements-dev.txt` succeeds.
 - [x] **P1-H1** Pass `cache_handler=MemoryCacheHandler()` to `SpotifyClientCredentials` in `src/resolution/spotify.py`.
   Done when: running a resolution leaves no `.cache` file in the repo root.
-- [ ] **P1-H2** `git rm --cached .cache`; change the `.gitignore` line `.cache/` to `.cache`.
+- [x] **P1-H2** `git rm --cached .cache`; change the `.gitignore` line `.cache/` to `.cache`.
   Done when: `git check-ignore -v .cache` prints the matching rule.
 - [ ] **P1-H3** `src/smoke_test.py` prints whether each key is set, never its value.
   Done when: no key value appears in its output.
