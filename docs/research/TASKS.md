@@ -8,7 +8,7 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
 
 ### Hygiene: branch `chore/hygiene`
 
-- [ ] **P1-H0** Make `requirements.txt` installable: pin `tokenizers` and `anthropic` to the versions in the current environment (`pip show tokenizers anthropic`), so the pins match what produced the results; uncomment `spotipy`; add `rapidfuzz` at its installed version. List packages nothing in `src/` imports (e.g. `ollama`, `langchain-openai`, `implicit`) and ask before removing them.
+- [x] **P1-H0** Make `requirements.txt` installable: pin `tokenizers` and `anthropic` to the versions in the current environment (`pip show tokenizers anthropic`), so the pins match what produced the results; uncomment `spotipy`; add `rapidfuzz` at its installed version. List packages nothing in `src/` imports (e.g. `ollama`, `langchain-openai`, `implicit`) and ask before removing them.
   Done when: `pip install --dry-run -r requirements-dev.txt` succeeds.
 - [ ] **P1-H1** Pass `cache_handler=MemoryCacheHandler()` to `SpotifyClientCredentials` in `src/resolution/spotify.py`.
   Done when: running a resolution leaves no `.cache` file in the repo root.
