@@ -6,6 +6,7 @@ from pathlib import Path
 import spotipy
 from dotenv import load_dotenv
 from rapidfuzz import fuzz
+from spotipy.cache_handler import MemoryCacheHandler
 from spotipy.oauth2 import SpotifyClientCredentials
 
 from src.corpus.db import get_conn
@@ -38,6 +39,7 @@ def _get_client() -> spotipy.Spotify:
         auth_manager = SpotifyClientCredentials(
             client_id=SPOTIFY_CLIENT_ID,
             client_secret=SPOTIFY_CLIENT_SECRET,
+            cache_handler=MemoryCacheHandler(),  # keep the token in memory, never write .cache
         )
         _client = spotipy.Spotify(auth_manager=auth_manager)
     return _client
