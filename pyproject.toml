@@ -4,26 +4,29 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "music-rag-recommender"
-author = "Ela Murgelj"
+authors = [{ name = "Ela Murgelj" }]
 version = "0.1.0"
 description = "Cold-start music recommendation using RAG and NLP"
-licence = {text = "MIT" }
+license = { text = "MIT" }
 readme = "README.md"
 keywords = [
-    "RAG", 
-    "sentence-transformers", 
-    "music recommendation engine", 
+    "RAG",
+    "sentence-transformers",
+    "music recommendation engine",
     "cold-start problem",
     "faiss",
     "large language models"
 ]
-dependencies = "requirements.txt"
+dynamic = ["dependencies"]
 requires-python = ">=3.11"
 
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
+include = ["src*"]
 
 [project.urls]
 Repository = "https://github.com/elamurg/music-rag-recommender"
 Documentation = "https://github.com/elamurg/music-rag-recommender/blob/main/README.md"
-
