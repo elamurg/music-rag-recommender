@@ -8,9 +8,9 @@ dotenv_path = find_dotenv()
 print(f"dotenv found at: {dotenv_path!r}")
 loaded = load_dotenv(dotenv_path)
 print(f"load_dotenv returned: {loaded}")
-print(f"LASTFM_API_KEY: {os.getenv('LASTFM_API_KEY')!r}")
-print(f"LASTFM_API_SECRET: {os.getenv('LASTFM_API_SECRET')!r}")
-print(f"GENIUS_ACCESS_TOKEN: {os.getenv('GENIUS_ACCESS_TOKEN')!r}")
+# report only whether each key is set, never its value
+for key in ("LASTFM_API_KEY", "LASTFM_API_SECRET", "GENIUS_ACCESS_TOKEN"):
+    print(f"{key}: {'set' if os.getenv(key) else 'NOT SET'}")
 
 lastfm_api_key = os.getenv("LASTFM_API_KEY")
 lastfm_api_secret = os.getenv("LASTFM_API_SECRET")

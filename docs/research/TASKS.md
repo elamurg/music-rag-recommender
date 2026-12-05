@@ -14,7 +14,7 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
   Done when: running a resolution leaves no `.cache` file in the repo root.
 - [x] **P1-H2** `git rm --cached .cache`; change the `.gitignore` line `.cache/` to `.cache`.
   Done when: `git check-ignore -v .cache` prints the matching rule.
-- [ ] **P1-H3** `src/smoke_test.py` prints whether each key is set, never its value.
+- [x] **P1-H3** `src/smoke_test.py` prints whether each key is set, never its value.
   Done when: no key value appears in its output.
 - [ ] **P1-H4** (human) Rotate the Spotify client secret and update `.env`.
 - [ ] **P1-H5** Add `LICENSE` (MIT, matching `pyproject.toml`) and `CITATION.cff`.
