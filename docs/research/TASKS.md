@@ -20,7 +20,7 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
 - [x] **P1-H5** Add `LICENSE` (MIT, matching `pyproject.toml`) and `CITATION.cff`.
 - [x] **P1-H6** Fix `pyproject.toml`: replace `dependencies = "requirements.txt"` with `dynamic = ["dependencies"]` plus `[tool.setuptools.dynamic] dependencies = { file = ["requirements.txt"] }`; set `packages.find` to `where = ["."]`, `include = ["src*"]`; `authors = [{ name = "Ela Murgelj" }]`; `license = { text = "MIT" }`. Update `.env.example` to the variables the code reads. Depends on P1-H0.
   Done when: `pip install --no-deps --dry-run .` succeeds (verified to work with these exact changes once P1-H0 is done).
-- [ ] **P1-H7** Add a data statement to the README: sources (Last.fm, Genius, Wikipedia), collection dates, that lyrics are not redistributed, and Wikipedia's CC BY-SA licence.
+- [x] **P1-H7** Add a data statement to the README: sources (Last.fm, Genius, Wikipedia), collection dates, that lyrics are not redistributed, and Wikipedia's CC BY-SA licence.
 
 ### Metric correction: branch `fix/metrics`
 
