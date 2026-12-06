@@ -28,7 +28,7 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
   Done when: the tests run, and fail against the current `metrics.py` (expected: 9 of 11 fail).
 - [x] **P1-M2** Fix `src/evaluation/metrics.py`: `_dcg` sums every rank (its `return` was inside the loop); `precision_at_k` divides by k; `compute_all_metrics` derives the relevant set from grades with an explicit `rel_threshold`. Document the conventions in the module docstring.
   Done when: all metric tests pass, including the cross-check against `ranx`.
-- [ ] **P1-M3** Add `src/evaluation/stats.py` (paired randomisation test, bootstrap CI, Holm) and `src/evaluation/rescore.py` (recompute from `results.json` + `judge_cache`, pooled per query, no API calls), with `tests/test_rescore.py`.
+- [x] **P1-M3** Add `src/evaluation/stats.py` (paired randomisation test, bootstrap CI, Holm) and `src/evaluation/rescore.py` (recompute from `results.json` + `judge_cache`, pooled per query, no API calls), with `tests/test_rescore.py`.
   Done when: `pytest -q` shows 16 passed.
 - [ ] **P1-M4** Run `python -m src.evaluation.rescore` (strict) and `--rel-threshold 1` (lenient). Commit the outputs as new files. Report the sanity checks:
   NDCG@5 ≠ NDCG@10 somewhere; compound and contextual precision is non-zero; zero (or explained) unjudged-track warnings; Random near the bottom in every category; system order stable between strict and lenient.
