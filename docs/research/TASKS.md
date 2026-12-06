@@ -24,7 +24,7 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
 
 ### Metric correction: branch `fix/metrics`
 
-- [ ] **P1-M1** Add `tests/__init__.py`, `tests/test_metrics.py` with hand-computed expected values, and `[tool.pytest.ini_options] pythonpath = ["."]`, `testpaths = ["tests"]` in `pyproject.toml`.
+- [x] **P1-M1** Add `tests/__init__.py`, `tests/test_metrics.py` with hand-computed expected values, and `[tool.pytest.ini_options] pythonpath = ["."]`, `testpaths = ["tests"]` in `pyproject.toml`.
   Done when: the tests run, and fail against the current `metrics.py` (expected: 9 of 11 fail).
 - [ ] **P1-M2** Fix `src/evaluation/metrics.py`: `_dcg` sums every rank (its `return` was inside the loop); `precision_at_k` divides by k; `compute_all_metrics` derives the relevant set from grades with an explicit `rel_threshold`. Document the conventions in the module docstring.
   Done when: all metric tests pass, including the cross-check against `ranx`.
