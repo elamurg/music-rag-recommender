@@ -23,16 +23,17 @@ This README is written to enable an examiner to understand, install and run this
 1. [Overview](#overview)
 2. [Project structure at a glance](#project-structure-at-a-glance)
 3. [Data files required for reproduction](#data-files-required-for-reproduction)
-4. [Quick start (Docker)](#quick-start-docker)
-5. [Environment variables and where to obtain them](#environment-variables-and-where-to-obtain-them)
-6. [Repository structure — full file-by-file reference](#repository-structure--full-file-by-file-reference)
-7. [Running the service](#running-the-service)
-8. [Testing the endpoints](#testing-the-endpoints)
-9. [Reproducing the evaluation](#reproducing-the-evaluation)
-10. [Rebuilding the corpus from scratch](#rebuilding-the-corpus-from-scratch-advanced)
-11. [Running without deployment (offline evaluation of the system)](#running-without-deployment-offline-evaluation-of-the-system)
-12. [Cross-references to thesis document](#cross-references-to-thesis-document)
-13. [Requirements](#requirements)
+4. [Data statement](#data-statement)
+5. [Quick start (Docker)](#quick-start-docker)
+6. [Environment variables and where to obtain them](#environment-variables-and-where-to-obtain-them)
+7. [Repository structure — full file-by-file reference](#repository-structure--full-file-by-file-reference)
+8. [Running the service](#running-the-service)
+9. [Testing the endpoints](#testing-the-endpoints)
+10. [Reproducing the evaluation](#reproducing-the-evaluation)
+11. [Rebuilding the corpus from scratch](#rebuilding-the-corpus-from-scratch-advanced)
+12. [Running without deployment (offline evaluation of the system)](#running-without-deployment-offline-evaluation-of-the-system)
+13. [Cross-references to thesis document](#cross-references-to-thesis-document)
+14. [Requirements](#requirements)
 ---
 
 ## Overview
@@ -86,6 +87,29 @@ Two data files are required for the system to run but are too large for standard
 git lfs install
 git clone https://github.com/elamurg/music-rag-recommender.git
 cd music-rag-recommender
+
+---
+
+## Data statement
+
+**Sources and collection dates.** All data was collected through public APIs in 2026.
+
+| Source | What was collected | Collected (2026) | Coverage |
+|--------|--------------------|------------------|----------|
+| Last.fm API | Track seeds, listener and play counts, tags, similar tracks | 7 Jul (seeding), 11–12 Jul (enrichment) | 9,499 tracks |
+| Last.fm API | User-contributed track wiki text and artist biographies | 11–12 Jul (track wikis), 12 Jul (artist bios) | 5,031 track wikis, 3,174 artist bios |
+| Genius API | Song lyrics | 13–14 Jul | 8,574 tracks (90.3%) |
+| Spotify Web API | Track IDs and URLs, matched on demand | 25 Jul – 16 Aug | 79 tracks |
+
+The track documents used for retrieval were built from this data on 22 Jul 2026.
+
+**Licences.**
+
+- **Last.fm wiki and biography text** is written by Last.fm users and published by Last.fm under the Creative Commons Attribution-ShareAlike licence (CC BY-SA; Last.fm's notice does not state a version); much of it originates from Wikipedia. The track documents include this text with Last.fm's licence notice removed, so this statement is its attribution: text © Last.fm contributors, CC BY-SA. Documents derived from it are shared under the same licence.
+- **Other Last.fm data** (tags, counts, similar tracks) is subject to the Last.fm API Terms of Service.
+- **Lyrics** remain the copyright of their rights holders. They were retrieved from Genius for research use only.
+
+**Lyrics are not redistributed.** The released database and documents contain no lyrics. *Current state:* the copy of `data/raw/corpus.db` in this repository, and in its history, still contains full lyrics, and each track document in it ends with a short lyrics excerpt. It will be replaced by a lyrics-free release database before publication.
 
 ---
 

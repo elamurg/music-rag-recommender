@@ -12,15 +12,15 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
   Done when: `pip install --dry-run -r requirements-dev.txt` succeeds.
 - [x] **P1-H1** Pass `cache_handler=MemoryCacheHandler()` to `SpotifyClientCredentials` in `src/resolution/spotify.py`.
   Done when: running a resolution leaves no `.cache` file in the repo root.
-- [ ] **P1-H2** `git rm --cached .cache`; change the `.gitignore` line `.cache/` to `.cache`.
+- [x] **P1-H2** `git rm --cached .cache`; change the `.gitignore` line `.cache/` to `.cache`.
   Done when: `git check-ignore -v .cache` prints the matching rule.
-- [ ] **P1-H3** `src/smoke_test.py` prints whether each key is set, never its value.
+- [x] **P1-H3** `src/smoke_test.py` prints whether each key is set, never its value.
   Done when: no key value appears in its output.
 - [ ] **P1-H4** (human) Rotate the Spotify client secret and update `.env`.
-- [ ] **P1-H5** Add `LICENSE` (MIT, matching `pyproject.toml`) and `CITATION.cff`.
-- [ ] **P1-H6** Fix `pyproject.toml`: replace `dependencies = "requirements.txt"` with `dynamic = ["dependencies"]` plus `[tool.setuptools.dynamic] dependencies = { file = ["requirements.txt"] }`; set `packages.find` to `where = ["."]`, `include = ["src*"]`; `authors = [{ name = "Ela Murgelj" }]`; `license = { text = "MIT" }`. Update `.env.example` to the variables the code reads. Depends on P1-H0.
+- [x] **P1-H5** Add `LICENSE` (MIT, matching `pyproject.toml`) and `CITATION.cff`.
+- [x] **P1-H6** Fix `pyproject.toml`: replace `dependencies = "requirements.txt"` with `dynamic = ["dependencies"]` plus `[tool.setuptools.dynamic] dependencies = { file = ["requirements.txt"] }`; set `packages.find` to `where = ["."]`, `include = ["src*"]`; `authors = [{ name = "Ela Murgelj" }]`; `license = { text = "MIT" }`. Update `.env.example` to the variables the code reads. Depends on P1-H0.
   Done when: `pip install --no-deps --dry-run .` succeeds (verified to work with these exact changes once P1-H0 is done).
-- [ ] **P1-H7** Add a data statement to the README: sources (Last.fm, Genius, Wikipedia), collection dates, that lyrics are not redistributed, and Wikipedia's CC BY-SA licence.
+- [x] **P1-H7** Add a data statement to the README: sources (Last.fm, Genius, Wikipedia), collection dates, that lyrics are not redistributed, and Wikipedia's CC BY-SA licence.
 
 ### Metric correction: branch `fix/metrics`
 

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+type: software
+title: "SoundRAG: natural-language music retrieval with dense retrieval and LLM re-ranking"
+authors:
+  - family-names: Murgelj
+    given-names: Ela
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/elamurg/music-rag-recommender"
+keywords:
+  - music information retrieval
+  - retrieval-augmented generation
+  - dense retrieval
+  - LLM re-ranking
+  - music recommendation
