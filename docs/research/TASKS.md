@@ -30,7 +30,7 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
   Done when: all metric tests pass, including the cross-check against `ranx`.
 - [x] **P1-M3** Add `src/evaluation/stats.py` (paired randomisation test, bootstrap CI, Holm) and `src/evaluation/rescore.py` (recompute from `results.json` + `judge_cache`, pooled per query, no API calls), with `tests/test_rescore.py`.
   Done when: `pytest -q` shows 16 passed.
-- [ ] **P1-M4** Run `python -m src.evaluation.rescore` (strict) and `--rel-threshold 1` (lenient). Commit the outputs as new files. Report the sanity checks:
+- [x] **P1-M4** Run `python -m src.evaluation.rescore` (strict) and `--rel-threshold 1` (lenient). Commit the outputs as new files. Report the sanity checks:
   NDCG@5 ≠ NDCG@10 somewhere; compound and contextual precision is non-zero; zero (or explained) unjudged-track warnings; Random near the bottom in every category; system order stable between strict and lenient.
   Done when: Ela has seen the report. Do not edit any docs with the new numbers yet.
 - [ ] **P1-M5** Restructure `src/evaluation/run.py` into two passes (run all systems → judge the union once → score each against the pool). Make `judge.py` raise on API or parse failures instead of scoring 0.
