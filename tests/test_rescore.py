@@ -8,7 +8,7 @@ import sqlite3
 
 import pytest
 
-from src.evaluation.rescore import load_pools, rescore_results
+from src.evaluation.rescore import load_pools, rescore_results, significance
 from src.evaluation.stats import bootstrap_ci, holm, paired_randomisation_test
 
 # -------------------------------------------------------------------- stats
@@ -140,3 +140,40 @@ def test_load_pools_excludes_judge_failure_placeholders():
         {"query_id": "J1", "track_id": 3},
         {"query_id": "J1", "track_id": 4},
     ]
+
+
+def test_load_pools_rejects_a_pair_graded_by_two_models():
+    # without a named model, two grades for the same (query, track) would make the
+    # surviving grade depend on row order, so loading must stop instead
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE judge_cache (query_id TEXT, track_id INT, score INT, reasoning TEXT, model TEXT)")
+    conn.executemany(
+        "INSERT INTO judge_cache VALUES (?, ?, ?, ?, ?)",
+        [("J1", 1, 2, "ok", "model-a"), ("J1", 1, 0, "ok", "model-b")],
+    )
+    with pytest.raises(ValueError, match="J1"):
+        load_pools(conn)
+    assert load_pools(conn, model="model-b")[0] == {"J1": {1: 0}}
+
+
+# ------------------------------------------------------------ significance
+
+
+def test_significance_skips_systems_missing_from_the_run():
+    # the saved run has only rag and dense (e.g. --skip-baselines random popularity bm25),
+    # and query Q3 has no dense result at all.
+    # rag vs dense pairs only Q1 and Q2: diffs = [1, 1]; all 2^2 = 4 sign flips:
+    # only (+,+) and (-,-) reach |mean| >= 1 -> p = 2/4 = 0.5.
+    # It is the only test that runs, so Holm over a family of one leaves p unchanged.
+    per_query = [
+        {"query_id": "Q1", "category": "genre", "metrics": {"rag": {"ndcg_at_10": 1.0}, "dense": {"ndcg_at_10": 0.0}}},
+        {"query_id": "Q2", "category": "genre", "metrics": {"rag": {"ndcg_at_10": 1.0}, "dense": {"ndcg_at_10": 0.0}}},
+        {"query_id": "Q3", "category": "genre", "metrics": {"rag": {"ndcg_at_10": 0.2}}},
+    ]
+    tests = {t["comparison"]: t for t in significance(per_query, ("ndcg_at_10",))}
+    assert tests["rag vs dense"]["n_pairs"] == 2
+    assert tests["rag vs dense"]["p_value"] == pytest.approx(0.5)
+    assert tests["rag vs dense"]["p_holm"] == pytest.approx(0.5)
+    assert tests["rag vs random"]["n_pairs"] == 0
+    assert "p_value" not in tests["rag vs random"]
+    assert tests["rag vs random"]["note"]

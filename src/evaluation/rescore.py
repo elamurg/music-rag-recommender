@@ -74,17 +74,32 @@ JUDGE_FAILURE_PREFIXES = (
 # ------------------------------------------------------------------- loading
 
 
-def load_pools(conn: sqlite3.Connection) -> tuple[dict[str, dict[int, int]], list[dict]]:
-    """Return ({query_id: {track_id: grade}}, excluded failure placeholders)."""
+def load_pools(
+    conn: sqlite3.Connection, model: str | None = None
+) -> tuple[dict[str, dict[int, int]], list[dict]]:
+    """Return ({query_id: {track_id: grade}}, excluded failure placeholders).
+
+    If model is given, only that judge model's grades are used. If not, every
+    (query_id, track_id) must have exactly one grade; a pair graded by more than one
+    model raises ValueError rather than letting row order pick the grade.
+    """
     pools: dict[str, dict[int, int]] = defaultdict(dict)
     excluded = []
-    rows = conn.execute(
-        "SELECT query_id, track_id, score, reasoning FROM judge_cache ORDER BY query_id, track_id"
-    ).fetchall()
+    sql = "SELECT query_id, track_id, score, reasoning FROM judge_cache"
+    params: tuple = ()
+    if model is not None:
+        sql += " WHERE model = ?"
+        params = (model,)
+    rows = conn.execute(sql + " ORDER BY query_id, track_id", params).fetchall()
     for query_id, track_id, score, reasoning in rows:
         if (reasoning or "").startswith(JUDGE_FAILURE_PREFIXES):
             excluded.append({"query_id": query_id, "track_id": track_id})
             continue
+        if track_id in pools[query_id]:
+            raise ValueError(
+                f"judge_cache has more than one grade for query {query_id}, track {track_id} "
+                "(several judge models?); name the model to use"
+            )
         pools[query_id][track_id] = score
     return dict(pools), excluded
 
@@ -178,25 +193,35 @@ def aggregate(per_query: list[dict], systems: list[str], metric_names: list[str]
     }
 
 
+def _pairs(per_query, a, b, metric):
+    """Per-query (a, b) values, only for queries where both systems were run."""
+    both = [q["metrics"] for q in per_query if a in q["metrics"] and b in q["metrics"]]
+    return [m[a][metric] for m in both], [m[b][metric] for m in both]
+
+
 def significance(per_query: list[dict], test_metrics: tuple[str, ...]) -> list[dict]:
-    """Paired randomisation tests over all queries; Holm across the whole family."""
+    """Paired randomisation tests over all queries; Holm across the tests that ran.
+
+    A comparison is paired query by query, using only queries where both systems
+    have results. A comparison with no such queries is recorded with a note and
+    left out of the Holm family.
+    """
     tests = []
     for metric in test_metrics:
         for a, b in COMPARISONS:
-            va, vb = _values(per_query, a, metric), _values(per_query, b, metric)
-            tests.append(
-                {
-                    "comparison": f"{a} vs {b}",
-                    "metric": metric,
-                    "n_pairs": len(va),
+            va, vb = _pairs(per_query, a, b, metric)
+            test = {"comparison": f"{a} vs {b}", "metric": metric, "n_pairs": len(va)}
+            if not va:
+                test["note"] = "not tested: no query has results for both systems"
+            else:
+                test.update({
                     "mean_a": round(sum(va) / len(va), 4),
                     "mean_b": round(sum(vb) / len(vb), 4),
-                    "p_value": paired_randomisation_test(
-                        va, vb, n_resamples=N_RESAMPLES, seed=SEED
-                    ),
-                }
-            )
-    for t, p_adj in zip(tests, holm([t["p_value"] for t in tests])):
+                    "p_value": paired_randomisation_test(va, vb, n_resamples=N_RESAMPLES, seed=SEED),
+                })
+            tests.append(test)
+    ran = [t for t in tests if "p_value" in t]
+    for t, p_adj in zip(ran, holm([t["p_value"] for t in ran])):
         t["p_value"] = round(t["p_value"], 6)
         t["p_holm"] = round(p_adj, 6)
         t["significant_at_0.05_holm"] = p_adj < 0.05
@@ -225,6 +250,8 @@ def main() -> None:
                         help="grade counted as relevant on judged queries: 2 strict (default), 1 lenient")
     parser.add_argument("--results", type=Path, default=RESULTS_PATH, help="saved runs to rescore")
     parser.add_argument("--db", type=Path, default=DB_PATH, help="corpus database (opened read-only)")
+    parser.add_argument("--judge-model", default=None,
+                        help="judge model whose grades to use (required if judge_cache holds several)")
     parser.add_argument("--output", type=Path, default=None,
                         help="output file (default data/evaluation/rescored_rel<threshold>.json)")
     args = parser.parse_args()
@@ -240,9 +267,17 @@ def main() -> None:
 
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True)
     try:
-        pools, excluded = load_pools(conn)
-        gold_sets = load_gold_sets(conn, queries)
         judge_models = [r[0] for r in conn.execute("SELECT DISTINCT model FROM judge_cache ORDER BY 1")]
+        judge_model = args.judge_model
+        if judge_model is None:
+            if len(judge_models) > 1:
+                raise SystemExit(f"judge_cache holds grades from several models {judge_models}; "
+                                 "choose one with --judge-model")
+            judge_model = judge_models[0] if judge_models else None
+        elif judge_model not in judge_models:
+            raise SystemExit(f"--judge-model {judge_model!r} not in judge_cache (has {judge_models})")
+        pools, excluded = load_pools(conn, model=judge_model)
+        gold_sets = load_gold_sets(conn, queries)
     finally:
         conn.close()
 
@@ -276,6 +311,7 @@ def main() -> None:
             "source_results_sha256": _sha256(args.results),
             "source_run_meta": saved.get("meta"),
             "judge_models_in_cache": judge_models,
+            "judge_model_used": judge_model,
             "rel_threshold": args.rel_threshold,
             "ks": list(DEFAULT_KS),
             "bootstrap": {"n_resamples": N_RESAMPLES, "seed": SEED, "ci": 0.95},
