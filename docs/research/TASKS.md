@@ -24,16 +24,16 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
 
 ### Metric correction: branch `fix/metrics`
 
-- [ ] **P1-M1** Add `tests/__init__.py`, `tests/test_metrics.py` with hand-computed expected values, and `[tool.pytest.ini_options] pythonpath = ["."]`, `testpaths = ["tests"]` in `pyproject.toml`.
+- [x] **P1-M1** Add `tests/__init__.py`, `tests/test_metrics.py` with hand-computed expected values, and `[tool.pytest.ini_options] pythonpath = ["."]`, `testpaths = ["tests"]` in `pyproject.toml`.
   Done when: the tests run, and fail against the current `metrics.py` (expected: 9 of 11 fail).
-- [ ] **P1-M2** Fix `src/evaluation/metrics.py`: `_dcg` sums every rank (its `return` was inside the loop); `precision_at_k` divides by k; `compute_all_metrics` derives the relevant set from grades with an explicit `rel_threshold`. Document the conventions in the module docstring.
+- [x] **P1-M2** Fix `src/evaluation/metrics.py`: `_dcg` sums every rank (its `return` was inside the loop); `precision_at_k` divides by k; `compute_all_metrics` derives the relevant set from grades with an explicit `rel_threshold`. Document the conventions in the module docstring.
   Done when: all metric tests pass, including the cross-check against `ranx`.
-- [ ] **P1-M3** Add `src/evaluation/stats.py` (paired randomisation test, bootstrap CI, Holm) and `src/evaluation/rescore.py` (recompute from `results.json` + `judge_cache`, pooled per query, no API calls), with `tests/test_rescore.py`.
+- [x] **P1-M3** Add `src/evaluation/stats.py` (paired randomisation test, bootstrap CI, Holm) and `src/evaluation/rescore.py` (recompute from `results.json` + `judge_cache`, pooled per query, no API calls), with `tests/test_rescore.py`.
   Done when: `pytest -q` shows 16 passed.
-- [ ] **P1-M4** Run `python -m src.evaluation.rescore` (strict) and `--rel-threshold 1` (lenient). Commit the outputs as new files. Report the sanity checks:
+- [x] **P1-M4** Run `python -m src.evaluation.rescore` (strict) and `--rel-threshold 1` (lenient). Commit the outputs as new files. Report the sanity checks:
   NDCG@5 ≠ NDCG@10 somewhere; compound and contextual precision is non-zero; zero (or explained) unjudged-track warnings; Random near the bottom in every category; system order stable between strict and lenient.
   Done when: Ela has seen the report. Do not edit any docs with the new numbers yet.
-- [ ] **P1-M5** Restructure `src/evaluation/run.py` into two passes (run all systems → judge the union once → score each against the pool). Make `judge.py` raise on API or parse failures instead of scoring 0.
+- [x] **P1-M5** Restructure `src/evaluation/run.py` into two passes (run all systems → judge the union once → score each against the pool). Make `judge.py` raise on API or parse failures instead of scoring 0.
 - [ ] **P1-M6** Add `.github/workflows/tests.yml` running `pip install pytest numpy ranx` and `pytest -q` on push and pull request.
 - [ ] **P1-M7** In `docs/backlog/backlog.md`, change SR-02's acceptance from "reproduces NDCG@10 0.875" to "hand-computed tests pass and results agree with ranx".
 

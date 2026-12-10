@@ -1,15 +1,31 @@
-"""Evaluation based on Precision@10, NDCG@10, MRR calculators. All functions take a ranked list of retrieved track_ids 
-and either a set of "relevant" IDs (binary correctness) or a dict mapping track_ids to graded relevance scores (0.0 to 2.0)"""
+"""Retrieval metrics: precision, recall, hit rate, NDCG and MRR at a cutoff k.
+
+Every function takes a ranked list of retrieved track ids plus either a set of
+relevant ids (binary relevance) or a dict mapping track ids to graded relevance
+(0, 1 or 2, from the LLM judge).
+
+Conventions (tested in tests/test_metrics.py with hand-computed values, and
+cross-checked against ranx):
+
+- Gain is linear: a track's gain is its grade. Tracks without a grade count as 0.
+- Discount is log2: the item at rank r (1-based) is divided by log2(r + 1).
+- Precision divides by k. If a system returns fewer than k tracks, the missing
+  slots count as misses.
+- NDCG's ideal ranking is built from all judged tracks for the query, not only
+  the ones this system retrieved. For judged queries, pass the pooled grades.
+- Binary metrics (precision, recall, hit rate, MRR) on graded queries treat a
+  track as relevant when its grade >= rel_threshold. Strict relevance is
+  rel_threshold=2 (the default); lenient is rel_threshold=1.
+"""
 
 import math
 
 def precision_at_k(retrieved: list[int], relevant: set[int], k: int) -> float:
     """Fraction of the k retrieved elements that are in the relevant set."""
-    top_k = retrieved[:k]
-    if not top_k:
+    if k <= 0:
         return 0.0
-    hits = sum(1 for tid in top_k if tid in relevant)
-    return hits/len(top_k)
+    hits = sum(1 for tid in retrieved[:k] if tid in relevant)
+    return hits/k  # divide by k, not len(top_k): missing slots count as misses
 
 def recall_at_k(retrieved: list[int], relevant: set[int], k: int) -> float:
     """Fraction of relevant ids that appear in top_k"""
@@ -24,7 +40,7 @@ def _dcg(relevances: list[float], k: int) -> float:
     dcg_val = 0.0
     for i, rel in enumerate(relevances[:k]):
         dcg_val += rel/math.log2(i+2)
-        return dcg_val
+    return dcg_val
 
 def ndcg_at_k(retrieved: list[int], relevance_scores: dict[int, float], k: int) -> float:
     """Normalised Discounted Cumulative Gain over top_k"""
@@ -39,7 +55,7 @@ def ndcg_at_k(retrieved: list[int], relevance_scores: dict[int, float], k: int) 
         return 0.0
     return actual_dcg/ideal_dcg
 
-def ndcg_at_k_binary(retrieved: list[int], relevant: dict[int], k: int) -> float:
+def ndcg_at_k_binary(retrieved: list[int], relevant: set[int], k: int) -> float:
     """NDCG@k for binary relevance. Treats every relevant track as score 1.0"""
     scores = {tid: 1.0 for tid in relevant}
     return ndcg_at_k(retrieved, scores, k)
@@ -58,13 +74,25 @@ def hit_rate_at_k(retrieved: list[int], relevant: set[int], k: int) -> float:
         return 0.0
     return 1.0 if any(tid in relevant for tid in retrieved[:k]) else 0.0
 
-def compute_all_metrics(retrieved: list[int], relevant: set[int]| None = None, relevance_scores: dict[int, float]| None = None, ks: tuple[int, ...] = (5, 10)) -> dict[str, float]:
-    """Compute the full metric, returns a flat dict for easy aggregation"""
-    results = {}
-    if relevance_scores is None and relevant is None:
-        relevant = {tid for tid, score in relevance_scores.items() if score > 0}
+def compute_all_metrics(
+    retrieved: list[int],
+    relevant: set[int] | None = None,
+    relevance_scores: dict[int, float] | None = None,
+    ks: tuple[int, ...] = (5, 10),
+    rel_threshold: float = 2.0,
+) -> dict[str, float]:
+    """Compute every metric at each k; returns a flat dict for easy aggregation.
+
+    Pass either `relevant` (a gold set, binary relevance) or `relevance_scores`
+    (judge grades). With grades, the relevant set for the binary metrics is every
+    track whose grade >= rel_threshold (2 = strict, 1 = lenient), and NDCG uses
+    the grades themselves.
+    """
+    if relevant is None and relevance_scores is None:
+        raise ValueError("pass either relevant or relevance_scores")
     if relevant is None:
-        relevant = set()
+        relevant = {tid for tid, score in relevance_scores.items() if score >= rel_threshold}
+    results = {}
     for k in ks:
         results[f"precision_at_{k}"] = precision_at_k(retrieved, relevant, k)
         results[f"recall_at_{k}"] = recall_at_k(retrieved, relevant, k)
