@@ -33,7 +33,7 @@ Working task list for turning SoundRAG into a conference paper. Claude Code tick
 - [x] **P1-M4** Run `python -m src.evaluation.rescore` (strict) and `--rel-threshold 1` (lenient). Commit the outputs as new files. Report the sanity checks:
   NDCG@5 ≠ NDCG@10 somewhere; compound and contextual precision is non-zero; zero (or explained) unjudged-track warnings; Random near the bottom in every category; system order stable between strict and lenient.
   Done when: Ela has seen the report. Do not edit any docs with the new numbers yet.
-- [ ] **P1-M5** Restructure `src/evaluation/run.py` into two passes (run all systems → judge the union once → score each against the pool). Make `judge.py` raise on API or parse failures instead of scoring 0.
+- [x] **P1-M5** Restructure `src/evaluation/run.py` into two passes (run all systems → judge the union once → score each against the pool). Make `judge.py` raise on API or parse failures instead of scoring 0.
 - [ ] **P1-M6** Add `.github/workflows/tests.yml` running `pip install pytest numpy ranx` and `pytest -q` on push and pull request.
 - [ ] **P1-M7** In `docs/backlog/backlog.md`, change SR-02's acceptance from "reproduces NDCG@10 0.875" to "hand-computed tests pass and results agree with ranx".
 

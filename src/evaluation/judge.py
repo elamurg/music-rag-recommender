@@ -1,5 +1,10 @@
 """LLM-as-judge evaluation on a query subset. Judgments are cached in the judge_cache table so repeat evaluation runs
-don't repay for the same judgment. Uses Claude Haiku as the cheapest model for the job needed."""
+don't repay for the same judgment. Uses Claude Haiku as the cheapest model for the job needed.
+
+If the judge cannot produce a real grade for a track (API failure after retries,
+unparseable response, a track missing from the response, a grade outside 0-2, or a
+track with no document), JudgeError is raised. Nothing is ever recorded as a score of 0
+on failure, and only fully successful batches are cached."""
 import json
 import os
 import time
@@ -10,6 +15,7 @@ import anthropic
 from dotenv import load_dotenv
 
 from src.corpus.db import get_conn
+from src.evaluation.rescore import JUDGE_FAILURE_PREFIXES
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
@@ -21,6 +27,10 @@ MAX_RETRIES = 2
 INITIAL_BACKOFF_SEC = 3
 
 _client: anthropic.Anthropic | None = None
+
+
+class JudgeError(RuntimeError):
+    """The judge could not produce a valid grade for every track in a batch."""
 
 
 @dataclass
@@ -89,6 +99,8 @@ def _fetch_cached_judgments(
             [query_id, JUDGE_MODEL] + track_ids,
         ).fetchall()
 
+    # rows an older judge.py wrote on failure are placeholders, not judgments: leave
+    # them out so those tracks are judged again (and their rows overwritten)
     return {
         r["track_id"]: Judgment(
             track_id=r["track_id"],
@@ -96,6 +108,7 @@ def _fetch_cached_judgments(
             reasoning=r["reasoning"] or "",
         )
         for r in rows
+        if not (r["reasoning"] or "").startswith(JUDGE_FAILURE_PREFIXES)
     }
 
 
@@ -157,7 +170,7 @@ def _call_judge(user_prompt: str) -> str:
             backoff *= 3
 
 
-def _parse_judge_response(raw: str) -> list[dict] | None:
+def _parse_judge_response(raw: str) -> list[dict]:
     """Parse the judge's JSON array response"""
     text = raw.strip()
     if text.startswith("```"):
@@ -170,12 +183,10 @@ def _parse_judge_response(raw: str) -> list[dict] | None:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as e:
-        print(f"[judge] JSON parse failed: {e}")
-        return None
+        raise JudgeError(f"judge response is not valid JSON: {e}") from e
 
     if not isinstance(data, list):
-        print(f"[judge] expected JSON array, got {type(data).__name__}")
-        return None
+        raise JudgeError(f"judge response: expected a JSON array, got {type(data).__name__}")
     return data
 
 
@@ -195,45 +206,29 @@ def _judge_batch(
     try:
         raw = _call_judge(user_prompt)
     except Exception as e:
-        print(f"[judge] call failed for batch: {e}, marking all as score 0")
-        return [
-            Judgment(track_id=tid, score=0, reasoning=f"judge call failed: {e}")
-            for tid, _ in batch_candidates
-        ]
+        raise JudgeError(f"judge call failed: {e}") from e
 
     parsed = _parse_judge_response(raw)
-    if parsed is None:
-        print(f"[judge] unparseable response, marking all as score 0")
-        return [
-            Judgment(track_id=tid, score=0, reasoning="judge response unparseable")
-            for tid, _ in batch_candidates
-        ]
 
-    #index parsed by track_id
+    #index parsed by track_id; any malformed item or invalid grade fails the batch
     parsed_by_id = {}
     for item in parsed:
         try:
             tid = int(item["track_id"])
             score = int(item["score"])
-            if score not in (0, 1, 2):
-                score = 0
-            reasoning = str(item.get("reasoning", ""))[:500]
-            parsed_by_id[tid] = Judgment(
-                track_id=tid, score=score, reasoning=reasoning
-            )
-        except (KeyError, ValueError, TypeError):
-            continue
+        except (KeyError, ValueError, TypeError) as e:
+            raise JudgeError(f"malformed item in judge response: {item!r}") from e
+        if score not in (0, 1, 2):
+            raise JudgeError(f"judge gave track {tid} grade {score}, expected 0, 1 or 2")
+        reasoning = str(item.get("reasoning", ""))[:500]
+        parsed_by_id[tid] = Judgment(track_id=tid, score=score, reasoning=reasoning)
 
-    #emit judgments in input order, to miss the ones that score 0
-    results = []
-    for tid, _ in batch_candidates:
-        if tid in parsed_by_id:
-            results.append(parsed_by_id[tid])
-        else:
-            results.append(
-                Judgment(track_id=tid, score=0, reasoning="missing from judge response")
-            )
-    return results
+    missing = [tid for tid, _ in batch_candidates if tid not in parsed_by_id]
+    if missing:
+        raise JudgeError(f"judge response is missing tracks {missing}")
+
+    #emit judgments in input order
+    return [parsed_by_id[tid] for tid, _ in batch_candidates]
 
 
 def judge_recommendations(
@@ -260,20 +255,18 @@ def judge_recommendations(
 
     if uncached_ids:
         docs = _fetch_track_documents(uncached_ids)
-        candidates = [(tid, docs.get(tid, "")) for tid in uncached_ids]
-        candidates = [(tid, doc) for tid, doc in candidates if doc]
+        no_doc = [tid for tid in uncached_ids if not docs.get(tid)]
+        if no_doc:
+            raise JudgeError(f"no document to judge for tracks {no_doc} (query {query_id})")
+        candidates = [(tid, docs[tid]) for tid in uncached_ids]
 
-        #batch and call judge
-        new_judgments = []
+        #batch and call judge; cache each batch as soon as it succeeds, so a later
+        #failure doesn't throw away (and re-bill) the batches already judged
         for i in range(0, len(candidates), BATCH_SIZE):
-            batch = candidates[i:i + BATCH_SIZE]
-            batch_judgments = _judge_batch(query_text, batch)
-            new_judgments.extend(batch_judgments)
-
-        #persist and merge
-        _cache_judgments(query_id, new_judgments)
-        for j in new_judgments:
-            all_judgments[j.track_id] = j
+            batch_judgments = _judge_batch(query_text, candidates[i:i + BATCH_SIZE])
+            _cache_judgments(query_id, batch_judgments)
+            for j in batch_judgments:
+                all_judgments[j.track_id] = j
 
     return {tid: float(j.score) for tid, j in all_judgments.items()}
 

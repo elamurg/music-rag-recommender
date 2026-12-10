@@ -94,15 +94,41 @@ def judge_union(
 
     Grades land in judge_cache (the judge caches them); errors propagate.
     """
+    for row in tqdm(_judged_rows(queries, rows), desc="pass 2: judge union"):
+        judge_fn(row["query_id"], row["query"], _union(row, k))
+
+
+def _judged_rows(queries: list[EvalQuery], rows: list[dict]) -> list[dict]:
     by_id = {q.id: q for q in queries}
-    judged = [r for r in rows if by_id[r["query_id"]].ground_truth_strategy == "llm_judge"]
-    for row in tqdm(judged, desc="pass 2: judge union"):
-        union: list[int] = []
-        for out in row["baseline_results"].values():
-            for tid in out["retrieved_ids"][:k]:
-                if tid not in union:
-                    union.append(tid)
-        judge_fn(row["query_id"], row["query"], union)
+    return [r for r in rows if by_id[r["query_id"]].ground_truth_strategy == "llm_judge"]
+
+
+def _union(row: dict, k: int) -> list[int]:
+    """Every baseline's top-k for one query, deduplicated in first-seen order."""
+    union: list[int] = []
+    for out in row["baseline_results"].values():
+        for tid in out["retrieved_ids"][:k]:
+            if tid not in union:
+                union.append(tid)
+    return union
+
+
+def require_complete_pools(
+    rows: list[dict], queries: list[EvalQuery], pools: dict[str, dict[int, int]], k: int = DEFAULT_K
+) -> None:
+    """Stop the run if any judged query's union has a track without a grade.
+
+    After pass 2 this should never happen; if it does, the report would silently score
+    those tracks as 0, so raise instead.
+    """
+    missing = {}
+    for row in _judged_rows(queries, rows):
+        pool = pools.get(row["query_id"], {})
+        gaps = [tid for tid in _union(row, k) if tid not in pool]
+        if gaps:
+            missing[row["query_id"]] = gaps
+    if missing:
+        raise RuntimeError(f"judged tracks without a grade after pass 2: {missing}")
 
 
 # ------------------------------------------------------------- scoring
@@ -237,6 +263,7 @@ def main():
         if relevant is not None:
             gold_sets[q.id] = relevant
     pools = load_pools_for_run(queries)
+    require_complete_pools(rows, queries, pools, k=args.k)
     warnings = score_rows(rows, queries, pools, gold_sets, args.rel_threshold, DEFAULT_KS)
     elapsed = time.time() - start
 
